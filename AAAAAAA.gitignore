@@ -1,0 +1,16 @@
+# secrets 
+.env
+
+# local date 
+*.db
+
+# python 
+__pycache__/
+
+*.pyc
+venv/
+.venv/
+
+# editors
+.vscode/
+.ide/
