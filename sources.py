@@ -28,17 +28,23 @@ def fetch_jsearch(title, p):
         params["remote_jobs_only"] = "true"
     if p.employment_type:
         params["employment_types"] = p.employment_type
+    if p.country:
+        params["country"] = p.country
 
     r = requests.get(
-        "https://jsearch.p.rapidapi.com/search",
+        "https://jsearch.p.rapidapi.com/search-v2",
         headers={"x-rapidapi-key": config.RAPIDAPI_KEY,
                  "x-rapidapi-host": "jsearch.p.rapidapi.com"},
         params=params, timeout=TIMEOUT,
     )
     r.raise_for_status()
+    payload = r.json()
+    data = payload.get("data") or []
+    if isinstance (data, dict) :
+        data = data.get("jobs") or []
 
     jobs = []
-    for d in r.json().get("data") or []:
+    for d in data:
         loc = ", ".join(x for x in (d.get("job_city"), d.get("job_country")) if x)
         jobs.append(Job(
             title=d.get("job_title") or "",
@@ -50,6 +56,7 @@ def fetch_jsearch(title, p):
             source=f"JSearch/{d.get('job_publisher') or '?'}",
             posted_at=(d.get("job_posted_at_datetime_utc") or "")[:10],
             employment_type=d.get("job_employment_type") or "",
+           
         ))
     return jobs
 
@@ -77,7 +84,11 @@ def fetch_arbeitnow(p):
     r = requests.get("https://www.arbeitnow.com/api/job-board-api", timeout=TIMEOUT)
     r.raise_for_status()
     jobs = []
-    for d in r.json().get("data", []):
+    payload = r.json()
+    data = payload.get("data") or []
+    if isinstance(data, dict):
+        data = data.get("jobs") or data.get("data") or []
+    for d in data:
         ts = d.get("created_at")
         posted = datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d") if ts else ""
         jobs.append(Job(
@@ -111,7 +122,11 @@ def gather(p):
                 for job in fut.result():
                     if job.title and job.url:
                         jobs.setdefault(job.uid, job)
-            except Exception as e:   # one dead source must not kill the search
-                errors.append(f"{tasks[fut]}: {type(e).__name__}")
+            except requests.HTTPError as e : 
+                code = e.response.status_code
+                body = e.response.text[:200]
+                errors.append(f"{tasks[fut]}: HTTP{code} - {body}")
+            except Exception as e:
+                errors.append(f"{tasks[fut]} : {type(e).__name__}:{e}")
 
     return list(jobs.values()), errors

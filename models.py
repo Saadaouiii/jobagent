@@ -32,3 +32,4 @@ class SearchProfile :
     remote_only: bool = False
     employment_type = str =""
     preferences = str = ""
+    country: str =""
