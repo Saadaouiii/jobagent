@@ -9,6 +9,7 @@ import config
 from models import Job, SearchProfile
 
 TIMEOUT = 20
+JSEARCH_TIMEOUT = 45
 TAG_RE = re.compile(r"<[^>]+>")
 
 
@@ -31,13 +32,18 @@ def fetch_jsearch(title, p):
     if p.country:
         params["country"] = p.country
 
-    r = requests.get(
-        "https://jsearch.p.rapidapi.com/search-v2",
-        headers={"x-rapidapi-key": config.RAPIDAPI_KEY,
-                 "x-rapidapi-host": "jsearch.p.rapidapi.com"},
-        params=params, timeout=TIMEOUT,
-    )
+    headers = {"x-rapidapi-key": config.RAPIDAPI_KEY,
+               "x-rapidapi-host": "jsearch.p.rapidapi.com"}
+    for attempt in range(2):            # retry once if JSearch is slow
+        try:
+            r = requests.get("https://jsearch.p.rapidapi.com/search-v2",
+                             headers=headers, params=params, timeout=JSEARCH_TIMEOUT)
+            break
+        except requests.Timeout:
+            if attempt == 1:
+                raise
     r.raise_for_status()
+    
     payload = r.json()
     data = payload.get("data") or []
     if isinstance (data, dict) :
