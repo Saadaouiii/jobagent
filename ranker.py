@@ -38,13 +38,16 @@ def minmax(x):
 
 
 def keep(job, p):
-    """Hard filters: remote / location."""
-    if p.remote_only:
-        return job.remote
-    if p.location and not job.remote and not job.source.startswith("JSearch"):
-        # JSearch is already location-filtered by the query; others need a check
-        return bool(set(tokenize(p.location)) & set(tokenize(job.location)))
-    return True
+    if p.remote_only : 
+        return job.remmote
+    if p.location or p.country:
+        if job.remote:
+            return True
+        wanted = set(tokenize(p.location))
+        if p.country:
+            wanted.add(p.country.lower())
+            return bool(wanted & set(tokenize(job.location)))
+        return True
 
 
 def title_score(job, titles):

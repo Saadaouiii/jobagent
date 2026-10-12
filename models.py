@@ -33,3 +33,14 @@ class SearchProfile :
     employment_type = str =""
     preferences = str = ""
     country: str =""
+
+@dataclass
+class SearchProfile:
+    """What the user wants. The LLM fills this from the chat."""
+    titles: list[str]
+    skills: list[str] = field(default_factory=list)
+    location: str = ""
+    country: str = ""           # 2-letter code: "gb", "fr", "de"... empty = US
+    remote_only: bool = False
+    employment_type: str = ""   # FULLTIME, PARTTIME, CONTRACTOR, INTERN
+    preferences: str = ""
