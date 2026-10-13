@@ -12,3 +12,4 @@ LLM_BASE_URL = "https://api.groq.com/openai/v1"
 LLM_MODEL = os.getenv("LLM_MODEL", "openai/gpt-oss-120b")
 CACHE_DAYS = 14
 RESULTS_TO_SHOW = 10
+AGGREGATORS = {"jobleadsuk", "jobleads"}

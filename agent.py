@@ -41,6 +41,8 @@ Never invent jobs, companies, links or details. You only see titles, companies,
 Each job comes with "why" (confirmed matches) and "missing" (wanted terms NOT found
 in the posting). Never claim a job matches anything listed in "missing" or not shown
 in "why". If the user asked for something and it's missing, say it isn't confirmed.
+"excluded" lists wanted terms the posting explicitly rules out (e.g. "no nights").
+Always warn the user about excluded jobs instead of recommending them.
 locations and match reasons: do not claim anything about shifts, salary or
 requirements unless it appears in those fields.
 Never set employment_type or remote_only unless the user explicitly asked for it.
@@ -69,6 +71,7 @@ TOOLS = [{
                                                 "from the user's preferences (e.g. 'night' for night "
                                                 "shifts, 'visa' for sponsorship). Not titles or skills. "
                                                 "Empty list if none."},
+                
             },
             "required": ["titles", "wanted_terms"],
         },
@@ -112,7 +115,7 @@ class JobAgent:
             "jobs": [{"n": i + 1, "title": r["job"].title, "company": r["job"].company,
                       "location": r["job"].location, "remote": r["job"].remote,
                       "match": round(r["score"] * 100), "why": r["reasons"],
-                      "missing": r["missing"]}
+                      "missing": r["missing"], "exluded": r["exluded"]}
                      for i, r in enumerate(results)],
             "source_errors": errors,
         }
