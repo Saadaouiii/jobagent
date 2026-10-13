@@ -7,10 +7,23 @@ from models import SearchProfile
 from ranker import rank
 from sources import gather
 from store import JobStore
+import re
+
+STOPWORDS = {"a", "an", "the", "and", "or", "in", "on", "at", "for", "with", "to", "of",
+             "i", "want", "prefer", "preferably", "job", "jobs", "work", "role", "roles",
+             "shift", "shifts", "position", "positions", "only", "please"}
+
+
+def terms_from_preferences(text):
+    """Fallback: 'night shifts' -> ['night']."""
+    words = re.findall(r"[a-z0-9&]+", (text or "").lower())
+    return [w for w in words if w not in STOPWORDS and len(w) > 2][:5]
 
 SYSTEM_PROMPT = """You are a job search assistant for any profession.
 
 When the user describes what job they want, call search_jobs. Before calling it:
+- Put conditions the user cares about as short words in wanted_terms
+  (night shifts -> "night", visa sponsorship -> "visa").
 - Expand their request into 3-6 real, standard job titles someone with that profile
   would apply to, most relevant first (e.g. "3D artist in VFX" -> "FX Artist",
   "Compositor", "CG Generalist"). Titles must be plain job titles as employers write
@@ -25,9 +38,9 @@ The app shows the results to the user directly. After a search:
 - Ask ONE short question that would most improve the results.
 When the user refines, call search_jobs again with the FULL updated criteria.
 Never invent jobs, companies, links or details. You only see titles, companies,
-Only describe jobs using their titles, companies and "why" fields. If the user asked
-for something (like night shifts) and a job's title doesn't mention it, say it isn't
-confirmed rather than implying it matches.
+Each job comes with "why" (confirmed matches) and "missing" (wanted terms NOT found
+in the posting). Never claim a job matches anything listed in "missing" or not shown
+in "why". If the user asked for something and it's missing, say it isn't confirmed.
 locations and match reasons: do not claim anything about shifts, salary or
 requirements unless it appears in those fields.
 Never set employment_type or remote_only unless the user explicitly asked for it.
@@ -51,8 +64,13 @@ TOOLS = [{
                                     "enum": ["", "FULLTIME", "PARTTIME", "CONTRACTOR", "INTERN"]},
                 "preferences": {"type": "string",
                                 "description": "Other wants: seniority, industry, dealbreakers"},
+                "wanted_terms": {"type": "array", "items": {"type": "string"},
+                                 "description": "Short words a matching posting should mention, "
+                                                "from the user's preferences (e.g. 'night' for night "
+                                                "shifts, 'visa' for sponsorship). Not titles or skills. "
+                                                "Empty list if none."},
             },
-            "required": ["titles"],
+            "required": ["titles", "wanted_terms"],
         },
     },
 }]
@@ -77,6 +95,7 @@ class JobAgent:
             remote_only=bool(args.get("remote_only")),
             employment_type=args.get("employment_type") or "",
             preferences=args.get("preferences") or "",
+            wanted_terms=args.get("wanted_terms") or terms_from_preferences(args.get("preferences")),
         )
         fresh, errors = gather(p)
         self.store.upsert(fresh)
@@ -92,11 +111,11 @@ class JobAgent:
             "shown": len(results),
             "jobs": [{"n": i + 1, "title": r["job"].title, "company": r["job"].company,
                       "location": r["job"].location, "remote": r["job"].remote,
-                      "match": round(r["score"] * 100), "why": r["reasons"]}
+                      "match": round(r["score"] * 100), "why": r["reasons"],
+                      "missing": r["missing"]}
                      for i, r in enumerate(results)],
             "source_errors": errors,
         }
-
     def _complete(self, allow_tools=True):
         kwargs = dict(model=config.LLM_MODEL, messages=self.messages, temperature=0.3)
         if allow_tools:

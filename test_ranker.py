@@ -12,10 +12,11 @@ parser.add_argument("--location", default="")
 parser.add_argument("--country", default="")
 parser.add_argument("--remote", action="store_true")
 parser.add_argument("--fetch", action="store_true", help="fetch fresh jobs first")
+parser.add_argument("--terms", nargs="*", default=[])
 args = parser.parse_args()
 
 p = SearchProfile(titles=args.titles, skills=args.skills, location=args.location,
-                  country=args.country, remote_only=args.remote)
+                  country=args.country, remote_only=args.remote, wanted_terms=args.terms)
 store = JobStore()
 
 if args.fetch:
@@ -33,3 +34,5 @@ for n, r in enumerate(results, 1):
     print(f"{n:>2}. {r['score'] * 100:3.0f}%  {j.title} | {j.company} | {j.location} | {j.source}")
     if r["reasons"]:
         print("       why:", "; ".join(r["reasons"]))
+    if r["missing"]:
+        print("       not mentioned:", ",".join(r["missing"]))

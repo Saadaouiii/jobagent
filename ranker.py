@@ -6,7 +6,7 @@ from rank_bm25 import BM25Okapi
 import config
 
 TOKEN_RE = re.compile(r"[a-z0-9+#]+")
-MAX_SCORE = 1.15        # sum of all weights incl. skill bonus, to scale to 0..1
+MAX_SCORE = 1.25        # sum of all weights incl. skill bonus, to scale to 0..1
 _model = None
 
 
@@ -68,7 +68,9 @@ def skill_hits(job, skills):
     text = job.text.lower()
     return [s for s in skills
             if re.search(rf"(?<![a-z0-9]){re.escape(s.lower())}(?![a-z0-9])", text)]
-
+def term_hits(job, terms):
+    text = job.text.lower()
+    return[t for t in terms if re.search(rf"(?<![a-z0-9]){re.escape(t.lower())}", text)]
 
 def profile_text(p):
     parts = [f"Job titles: {', '.join(p.titles)}."]
@@ -80,7 +82,8 @@ def profile_text(p):
 
 
 def rank(jobs, p, top_k=10):
-    cands = [j for j in jobs if keep(j, p)]
+    unique = {j.uid: j for j in jobs}
+    cands = [j for j in unique.values() if keep(j, p)]
     if not cands:
         return []
     query = profile_text(p)
@@ -108,19 +111,30 @@ def rank(jobs, p, top_k=10):
     if p.skills:
         score = score + 0.15 * np.array([len(h) / len(p.skills) for h in hits])
 
+    # 5) Wanted-terms bonus (preferences like "night" actually mentioned)    
+    terms = [term_hits(j, p.wanted_terms) for j in cands]
+    if p.wanted_terms:
+        score = score + 0.10 * np.array([len(t)/len(p.wanted_terms) for t in terms])
+
     score = score / MAX_SCORE
     order = [i for i in np.argsort(-score) if score[i] >= config.MIN_SCORE][:top_k]
+
 
     results = []
     for i in order:
         reasons = []
         if titles[i][0] == 1.0:
-            reasons.append(f"title ~ '{titles[i][1]}'")
-        elif titles[i][0]>=0.5:
-            reasons.append(f"partial title match : '{titles[i][1]}'")
+            reasons.append(f"title: '{titles[i][1]}'")
+        elif titles[i][0] >= 0.5:
+            reasons.append(f"partial title match: '{titles[i][1]}'")
         if hits[i]:
             reasons.append("skills: " + ", ".join(hits[i][:5]))
+        if terms[i]:
+            reasons.append("mentions: " + ", ".join(terms[i]))
         if model is not None and sem[i] >= 0.5:
             reasons.append("strong semantic match")
-        results.append({"job": cands[i], "score": float(score[i]), "reasons": reasons})
+        missing = [t for t in p.wanted_terms if t not in terms[i]]
+        results.append({"job": cands[i], "score": float(score[i]),
+                        "reasons": reasons, "missing": missing})
     return results
+

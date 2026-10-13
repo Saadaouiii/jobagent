@@ -51,7 +51,7 @@ def fetch_jsearch(title, p):
 
     jobs = []
     for d in data:
-        loc = ", ".join(x for x in (d.get("job_city"), d.get("job_country")) if x)
+        loc = d.get("job_location") or ",".join(x for x in (d.get("job_city"), d.get("job_state"), d.get("job_country")) if x)
         jobs.append(Job(
             title=d.get("job_title") or "",
             company=d.get("employer_name") or "",
