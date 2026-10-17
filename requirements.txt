@@ -1,0 +1,7 @@
+streamlit
+openai
+requests
+python-dotenv
+numpy
+rank-bm25
+fastembed

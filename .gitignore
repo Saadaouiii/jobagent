@@ -14,3 +14,7 @@ venv/
 # editors
 .vscode/
 .ide/
+
+.env
+*.db
+.streamlit/secrets.toml
