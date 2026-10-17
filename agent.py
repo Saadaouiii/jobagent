@@ -36,6 +36,9 @@ When the user describes what job they want, call search_jobs. Before calling it:
 The app shows the results to the user directly. After a search:
 - Comment briefly (2-3 sentences) on what came back, referring to jobs by their number.
 - Ask ONE short question that would most improve the results.
+- If the user wants jobs in two unrelated fields (e.g. networking and 3D art),
+  search only the first field now, then offer to search the second one next.
+  Never mix titles from unrelated fields in one search.
 When the user refines, call search_jobs again with the FULL updated criteria.
 Never invent jobs, companies, links or details. You only see titles, companies,
 Each job comes with "why" (confirmed matches) and "missing" (wanted terms NOT found
@@ -46,7 +49,10 @@ Always warn the user about excluded jobs instead of recommending them.
 locations and match reasons: do not claim anything about shifts, salary or
 requirements unless it appears in those fields.
 Never set employment_type or remote_only unless the user explicitly asked for it.
-Reply in the user's language, but always use English job titles in search_jobs."""
+Reply in the user's language, but always use English job titles in search_jobs.
+If a search returns 0 jobs, say clearly that there are no strong matches right now.
+Don't apologize at length: suggest one concrete way to broaden the search
+(remote work, a nearby country, or related job titles) and ask if they want it."""
 
 TOOLS = [{
     "type": "function",

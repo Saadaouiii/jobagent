@@ -7,7 +7,7 @@ from models import Job
 
 class JobStore:
     def __init__(self, path="jobs.db"):
-        self.conn = sqlite3.connect(path)
+        self.conn = sqlite3.connect(path, check_same_thread=False)
         self.conn.execute(
             "CREATE TABLE IF NOT EXISTS jobs ("
             " uid TEXT PRIMARY KEY,"
